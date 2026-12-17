@@ -7,6 +7,8 @@ interface Props {
   previewUrl: string | null;
   texto: string;
   analisando: boolean;
+  preparando: boolean;
+  infoFoto: string | null;
   erro: string | null;
   onArquivo: (arquivo: File) => void;
   onTexto: (texto: string) => void;
@@ -17,6 +19,8 @@ export default function UploadCard({
   previewUrl,
   texto,
   analisando,
+  preparando,
+  infoFoto,
   erro,
   onArquivo,
   onTexto,
@@ -37,7 +41,7 @@ export default function UploadCard({
       <button
         type="button"
         onClick={() => cameraRef.current?.click()}
-        disabled={analisando}
+        disabled={analisando || preparando}
         className={compacto ? "botao-claro py-2.5 text-sm" : "botao-primario py-3.5"}
       >
         <IconeCamera />
@@ -46,7 +50,7 @@ export default function UploadCard({
       <button
         type="button"
         onClick={() => galeriaRef.current?.click()}
-        disabled={analisando}
+        disabled={analisando || preparando}
         className={compacto ? "botao-claro py-2.5 text-sm" : "botao-claro py-3.5"}
       >
         <IconeGaleria />
@@ -90,6 +94,11 @@ export default function UploadCard({
             </div>
           )}
         </div>
+      ) : preparando ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-emerald-50/60 px-6 py-10 text-center" role="status">
+          <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-emerald-500 border-t-transparent" />
+          <p className="text-sm font-medium text-emerald-800">Preparando a foto…</p>
+        </div>
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/50 px-6 py-8 text-center">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-emerald-600 shadow-sm ring-1 ring-emerald-100">
@@ -99,6 +108,8 @@ export default function UploadCard({
           <p className="text-sm text-stone-500">De cima, com o prato inteiro e um talher aparecendo.</p>
         </div>
       )}
+
+      {infoFoto && previewUrl && <p className="-mt-2 text-center text-xs text-stone-400">{infoFoto}</p>}
 
       {botoes(Boolean(previewUrl))}
 
@@ -129,7 +140,7 @@ export default function UploadCard({
       <button
         type="button"
         onClick={onAnalisar}
-        disabled={!previewUrl || analisando}
+        disabled={!previewUrl || analisando || preparando}
         className="botao-primario w-full py-4 text-base"
       >
         {analisando ? (
