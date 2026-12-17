@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200;
+  }
+  .campo {
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60;
+  }
+  .botao-primario {
+    @apply rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-stone-300;
+  }
+  .botao-secundario {
+    @apply rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 px-4 py-2.5 font-semibold text-emerald-800 transition hover:bg-emerald-100;
+  }
+}

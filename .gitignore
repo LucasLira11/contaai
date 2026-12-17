@@ -1,0 +1,23 @@
+# dependências
+/node_modules
+
+# build
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# testes
+/coverage
+
+# variáveis de ambiente (nunca versionar)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# sistema
+.DS_Store
+npm-debug.log*
