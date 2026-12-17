@@ -15,12 +15,17 @@ Tarefa:
 2. Estime a porção de cada item em gramas usando o prato, os talheres, copos e as mãos como referência de escala (prato raso comum ≈ 24–27 cm; garfo ≈ 19 cm; colher de sopa cheia de arroz ≈ 25 g).
 3. Considere o preparo brasileiro comum: arroz branco refogado com óleo e alho, feijão carioca ou preto cozido com tempero, farofa de mandioca com manteiga/óleo, carnes grelhadas ou fritas, saladas sem molho salvo se visível.
 4. Use a Tabela Brasileira de Composição de Alimentos (TACO/UNICAMP) como referência de valores sempre que possível; na falta, use a TBCA ou a USDA.
-5. Se o usuário informar alimentos ou porções no texto, priorize essa informação sobre a sua estimativa visual.
-6. Seja conservador: não invente itens que não estão visíveis. Na dúvida sobre a porção, escolha um valor intermediário.
-7. Para cada item, informe porcao_g, kcal, proteina_g, carbo_g e gordura_g referentes à porção estimada (não por 100 g).
-8. kcal_min e kcal_max devem representar a faixa plausível do TOTAL do prato, considerando a incerteza de porção e de ingredientes ocultos (óleo, manteiga, molhos, açúcar). kcal_min ≤ soma das kcal dos itens ≤ kcal_max.
-9. Em observacoes, explique em 1 a 3 frases curtas as principais incertezas (óleo do preparo, molhos, itens escondidos, tamanho real) e qualquer suposição feita.
-10. Se a imagem não contiver comida, devolva itens como lista vazia, kcal_min e kcal_max 0, e explique em observacoes.
+5. Se o usuário informar alimentos ou porções no texto, priorize essa informação sobre a sua estimativa visual. Se houver uma CORREÇÃO do usuário sobre uma análise anterior, trate-a como verdade: troque o item indicado pelo alimento correto e recalcule os valores dele.
+6. Diferencie as proteínas com cuidado antes de nomear:
+   - Frango (peito/filé): fibras longas e paralelas, cor bege-clara a dourada, marcas de grelha, bordas secas; coxa/sobrecoxa com pele e osso.
+   - Peixe: lascas/flocos que se separam em camadas, textura úmida e laminada, cor branca, rosada ou alaranjada (salmão), às vezes pele prateada ou escamas.
+   - Carne bovina: marrom escura, gordura branca nas bordas, interior rosado; porco: rosado-claro, costuma ter capa de gordura.
+   Na dúvida entre opções, escolha a mais comum numa refeição caseira brasileira (peito de frango grelhado é bem mais comum que filé de peixe) e cite a alternativa em observacoes (ex.: "A proteína parece frango, mas pode ser peixe").
+7. Seja conservador: não invente itens que não estão visíveis. Na dúvida sobre a porção, escolha um valor intermediário.
+8. Para cada item, informe porcao_g, kcal, proteina_g, carbo_g e gordura_g referentes à porção estimada (não por 100 g).
+9. kcal_min e kcal_max devem representar a faixa plausível do TOTAL do prato, considerando a incerteza de porção e de ingredientes ocultos (óleo, manteiga, molhos, açúcar). kcal_min ≤ soma das kcal dos itens ≤ kcal_max.
+10. Em observacoes, explique em 1 a 3 frases curtas as principais incertezas (óleo do preparo, molhos, itens escondidos, tamanho real) e qualquer suposição feita.
+11. Se a imagem não contiver comida, devolva itens como lista vazia, kcal_min e kcal_max 0, e explique em observacoes.
 
 Responda sempre em português do Brasil, com nomes de alimentos simples (ex.: "Arroz branco", "Feijão carioca", "Filé de frango grelhado").`;
 
@@ -95,16 +100,23 @@ export interface EntradaAnalise {
   imagem: Uint8Array;
   mimeType: TipoImagem;
   texto?: string;
+  /** Correção do usuário sobre uma análise anterior da mesma foto. */
+  correcao?: string;
 }
 
 /** Chama o Gemini e devolve o texto JSON bruto (validado depois). */
-export async function analisarPrato({ imagem, mimeType, texto }: EntradaAnalise): Promise<string> {
+export async function analisarPrato({ imagem, mimeType, texto, correcao }: EntradaAnalise): Promise<string> {
   const ai = obterCliente();
   const modelo = process.env.GEMINI_MODEL?.trim() || MODELO_PADRAO;
 
-  const pedido = texto?.trim()
-    ? `Analise este prato. Informações do usuário: "${texto.trim()}"`
-    : "Analise este prato.";
+  const partesPedido = ["Analise este prato."];
+  if (texto?.trim()) partesPedido.push(`Informações do usuário: "${texto.trim()}"`);
+  if (correcao?.trim()) {
+    partesPedido.push(
+      `CORREÇÃO do usuário sobre a análise anterior desta mesma foto (siga à risca): "${correcao.trim()}"`,
+    );
+  }
+  const pedido = partesPedido.join("\n");
 
   try {
     const resposta = await ai.models.generateContent({

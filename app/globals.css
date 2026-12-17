@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --color-proteina: #e11d48;
+  --color-carbo: #f59e0b;
+  --color-gordura: #0ea5e9;
+}
+
 :root {
   font-family:
     system-ui,
@@ -10,17 +16,67 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, #d1fae5 0%, rgba(209, 250, 229, 0) 60%),
+    #fafaf9;
+  background-attachment: fixed;
+}
+
 @layer components {
   .card {
-    @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200;
+    @apply rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(6,78,59,0.18)] ring-1 ring-stone-200/70;
   }
   .campo {
-    @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60;
+    @apply w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-base outline-none transition placeholder:text-stone-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60;
   }
   .botao-primario {
-    @apply rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-stone-300;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-5 py-3 font-semibold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.6)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:from-stone-200 disabled:to-stone-300 disabled:text-stone-500 disabled:shadow-none;
   }
-  .botao-secundario {
-    @apply rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 px-4 py-2.5 font-semibold text-emerald-800 transition hover:bg-emerald-100;
+  .botao-claro {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 font-semibold text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-50 active:scale-[0.98] disabled:opacity-50;
+  }
+  .botao-fantasma {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-700;
+  }
+  .rotulo {
+    @apply text-xs font-semibold uppercase tracking-wider text-stone-400;
+  }
+}
+
+@keyframes brilho {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.esqueleto {
+  background: linear-gradient(90deg, #f5f5f4 25%, #e7e5e4 37%, #f5f5f4 63%);
+  background-size: 400% 100%;
+  animation: brilho 1.4s ease infinite;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.entrar {
+  animation: subir 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto,
+  .entrar {
+    animation: none;
   }
 }

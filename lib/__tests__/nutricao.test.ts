@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arredondar,
   calcularFaixa,
+  distribuicaoKcal,
   fatoresDeFaixa,
   formatarFaixa,
   recalcularItem,
@@ -143,5 +144,22 @@ describe("utilitários", () => {
   it("formatarFaixa usa vírgula decimal e colapsa valores iguais", () => {
     expect(formatarFaixa(12.5, 20, "g")).toBe("12,5–20 g");
     expect(formatarFaixa(300, 300, "kcal")).toBe("300 kcal");
+  });
+});
+
+describe("distribuicaoKcal", () => {
+  it("usa 4/4/9 kcal por grama e soma 1", () => {
+    const d = distribuicaoKcal({ kcal: 0, proteina_g: 25, carbo_g: 50, gordura_g: 100 / 9 });
+    expect(d.proteina).toBeCloseTo(0.25);
+    expect(d.carbo).toBeCloseTo(0.5);
+    expect(d.gordura).toBeCloseTo(0.25);
+  });
+
+  it("devolve zeros sem macros", () => {
+    expect(distribuicaoKcal({ kcal: 0, proteina_g: 0, carbo_g: 0, gordura_g: 0 })).toEqual({
+      proteina: 0,
+      carbo: 0,
+      gordura: 0,
+    });
   });
 });

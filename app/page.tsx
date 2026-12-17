@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import HistoricoDia from "@/components/HistoricoDia";
+import { IconeChave } from "@/components/Icones";
 import PasscodeGate from "@/components/PasscodeGate";
 import ResultadoPrato, { type LinhaResultado } from "@/components/ResultadoPrato";
 import UploadCard from "@/components/UploadCard";
 import { CHAVE_PASSCODE, ErroAnalise, enviarParaAnalise } from "@/lib/api";
 import { agruparPorDia, carregarHistorico, novoId, salvarHistorico } from "@/lib/historico";
-import { prepararImagem } from "@/lib/imagem";
+import { prepararImagem, type ImagemPreparada } from "@/lib/imagem";
 import { calcularFaixa, fatoresDeFaixa, recalcularItem, somarTotais } from "@/lib/nutricao";
 import type { ItemEmEdicao, Refeicao } from "@/lib/tipos";
 
@@ -19,12 +20,27 @@ interface AnaliseAtual {
   salvo: boolean;
 }
 
+function CarregandoAnalise() {
+  return (
+    <section className="space-y-4" aria-label="Analisando" aria-busy>
+      <div className="esqueleto h-44 rounded-3xl" />
+      <div className="card space-y-3">
+        <div className="esqueleto h-5 w-40 rounded-lg" />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="esqueleto h-20 rounded-2xl" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [montado, setMontado] = useState(false);
   const [passcode, setPasscode] = useState<string | null>(null);
   const [avisoPasscode, setAvisoPasscode] = useState<string | null>(null);
 
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [imagem, setImagem] = useState<ImagemPreparada | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
   const [analisando, setAnalisando] = useState(false);
@@ -53,44 +69,52 @@ export default function Home() {
   }, []);
 
   const escolherArquivo = useCallback((f: File) => {
-    if (!f.type.startsWith("image/")) {
+    if (f.type && !f.type.startsWith("image/")) {
       setErro("Este arquivo não é uma imagem.");
       return;
     }
     setArquivo(f);
+    setImagem(null);
     setPreviewUrl(URL.createObjectURL(f));
     setErro(null);
     setAnalise(null);
   }, []);
 
-  const analisar = useCallback(async () => {
-    if (!arquivo || !passcode) return;
-    setAnalisando(true);
-    setErro(null);
-    setAnalise(null);
-    try {
-      const { blob, miniatura } = await prepararImagem(arquivo);
-      const dados = await enviarParaAnalise(blob, texto, passcode);
-      const somaKcal = dados.itens.reduce((a, i) => a + i.kcal, 0);
-      setAnalise({
-        itens: dados.itens.map((base) => ({ id: novoId(), base, porcao_g: base.porcao_g })),
-        fatores: fatoresDeFaixa(somaKcal, dados.kcal_min, dados.kcal_max),
-        observacoes: dados.observacoes,
-        miniatura,
-        salvo: false,
-      });
-    } catch (e) {
-      if (e instanceof ErroAnalise && e.passcodeInvalido) {
-        localStorage.removeItem(CHAVE_PASSCODE);
-        setPasscode(null);
-        setAvisoPasscode(e.message);
-      } else {
-        setErro(e instanceof Error ? e.message : "Erro inesperado. Tente de novo.");
+  /** Analisa a foto atual; com `correcao`, reanalisa a mesma foto corrigindo o resultado. */
+  const analisar = useCallback(
+    async (correcao?: string) => {
+      if (!arquivo || !passcode) return;
+      setAnalisando(true);
+      setErro(null);
+      try {
+        // Reaproveita a imagem já redimensionada (ex.: na correção).
+        const preparada = imagem ?? (await prepararImagem(arquivo));
+        if (!imagem) setImagem(preparada);
+        const dados = await enviarParaAnalise(preparada.blob, texto, passcode, correcao);
+        const somaKcal = dados.itens.reduce((a, i) => a + i.kcal, 0);
+        setAnalise({
+          itens: dados.itens.map((base) => ({ id: novoId(), base, porcao_g: base.porcao_g })),
+          fatores: fatoresDeFaixa(somaKcal, dados.kcal_min, dados.kcal_max),
+          observacoes: dados.observacoes,
+          miniatura: preparada.miniatura,
+          salvo: false,
+        });
+        if (correcao) window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (e) {
+        if (e instanceof ErroAnalise && e.passcodeInvalido) {
+          localStorage.removeItem(CHAVE_PASSCODE);
+          setPasscode(null);
+          setAvisoPasscode(e.message);
+        } else {
+          setErro(e instanceof Error ? e.message : "Erro inesperado. Tente de novo.");
+          if (correcao) window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      } finally {
+        setAnalisando(false);
       }
-    } finally {
-      setAnalisando(false);
-    }
-  }, [arquivo, passcode, texto]);
+    },
+    [arquivo, imagem, passcode, texto],
+  );
 
   // Itens recalculados na hora a partir da porção atual (sem nova chamada à API).
   const linhas: LinhaResultado[] = useMemo(
@@ -139,21 +163,30 @@ export default function Home() {
   const dias = useMemo(() => agruparPorDia(historico), [historico]);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-10 pt-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Conta<span className="text-emerald-600">AI</span>
-        </h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <header className="flex items-center justify-between py-1">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-xl shadow-sm" />
+          <div>
+            <h1 className="text-xl font-extrabold leading-none tracking-tight text-stone-900">
+              Conta<span className="text-emerald-600">AI</span>
+            </h1>
+            <p className="mt-1 text-xs text-stone-500">calorias pela foto do prato</p>
+          </div>
+        </div>
         {passcode && (
           <button
             type="button"
-            className="text-xs text-stone-400 hover:text-stone-600"
+            className="botao-fantasma text-xs"
             onClick={() => {
               localStorage.removeItem(CHAVE_PASSCODE);
               setPasscode(null);
             }}
+            aria-label="Trocar código de acesso"
           >
-            trocar código
+            <IconeChave width={16} height={16} />
+            código
           </button>
         )}
       </header>
@@ -169,19 +202,25 @@ export default function Home() {
             erro={erro}
             onArquivo={escolherArquivo}
             onTexto={setTexto}
-            onAnalisar={analisar}
+            onAnalisar={() => analisar()}
           />
-          {analise && (
-            <ResultadoPrato
-              linhas={linhas}
-              totais={totais}
-              faixa={faixa}
-              observacoes={analise.observacoes}
-              salvo={analise.salvo}
-              onPorcao={mudarPorcao}
-              onRemover={removerItem}
-              onSalvar={salvarRefeicao}
-            />
+          {analisando ? (
+            <CarregandoAnalise />
+          ) : (
+            analise && (
+              <ResultadoPrato
+                linhas={linhas}
+                totais={totais}
+                faixa={faixa}
+                observacoes={analise.observacoes}
+                salvo={analise.salvo}
+                analisando={analisando}
+                onPorcao={mudarPorcao}
+                onRemover={removerItem}
+                onSalvar={salvarRefeicao}
+                onCorrigir={(c) => analisar(c)}
+              />
+            )
           )}
         </>
       )}

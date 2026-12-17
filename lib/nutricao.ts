@@ -127,3 +127,20 @@ export function formatarFaixa(min: number, max: number, unidade = ""): string {
   const sufixo = unidade ? ` ${unidade}` : "";
   return min === max ? `${fmt(min)}${sufixo}` : `${fmt(min)}–${fmt(max)}${sufixo}`;
 }
+
+/**
+ * Fração das calorias que vem de cada macro (Atwater: 4/4/9 kcal por grama).
+ * Usado na barra colorida do total. Devolve zeros se não houver macros.
+ */
+export function distribuicaoKcal(t: Totais): {
+  proteina: number;
+  carbo: number;
+  gordura: number;
+} {
+  const p = Math.max(0, t.proteina_g) * 4;
+  const c = Math.max(0, t.carbo_g) * 4;
+  const g = Math.max(0, t.gordura_g) * 9;
+  const soma = p + c + g;
+  if (!Number.isFinite(soma) || soma <= 0) return { proteina: 0, carbo: 0, gordura: 0 };
+  return { proteina: p / soma, carbo: c / soma, gordura: g / soma };
+}

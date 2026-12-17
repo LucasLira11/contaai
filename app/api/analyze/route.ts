@@ -73,10 +73,12 @@ export async function POST(req: Request) {
 
   const textoBruto = form.get("texto");
   const texto = typeof textoBruto === "string" ? textoBruto.slice(0, TEXTO_MAX) : undefined;
+  const correcaoBruta = form.get("correcao");
+  const correcao = typeof correcaoBruta === "string" ? correcaoBruta.slice(0, TEXTO_MAX) : undefined;
 
   let bruto: string;
   try {
-    bruto = await analisarPrato({ imagem: bytes, mimeType: tipoReal, texto });
+    bruto = await analisarPrato({ imagem: bytes, mimeType: tipoReal, texto, correcao });
   } catch (e) {
     const err = e instanceof ErroGemini ? e : new ErroGemini(String(e), "falha");
     console.error("[analyze] erro do Gemini:", err.tipo, err.message);

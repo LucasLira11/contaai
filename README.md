@@ -64,6 +64,8 @@ Sem `APP_PASSCODE` a rota recusa tudo: ninguém consegue gastar sua cota pela UR
 - A foto é reduzida no navegador (máx. 1024 px, JPEG 0,8) antes do envio.
 - `POST /api/analyze` confere o header `x-passcode`, valida tipo (JPEG/PNG/WebP, pela assinatura do arquivo) e tamanho (máx. 4 MB) e chama o Gemini com saída estruturada (JSON schema). A chave nunca vai para o navegador.
 - Ao editar a porção de um item, kcal e macros são recalculados proporcionalmente, sem nova chamada.
+- Se o app errar um alimento (ex.: confundir frango com peixe), use **Algo errado? Corrigir**: ele reanalisa a mesma foto com a sua correção (gasta 1 análise da cota). Escrever o alimento no campo de texto antes de analisar também evita o erro.
+- "Câmera" abre a câmera direto; "Galeria" abre as fotos salvas.
 - O histórico (últimos 30 dias, com miniatura) fica no `localStorage` do aparelho. Limpar os dados do navegador apaga o histórico.
 
 ## Estrutura

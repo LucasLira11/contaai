@@ -20,10 +20,12 @@ export async function enviarParaAnalise(
   imagem: Blob,
   texto: string,
   passcode: string,
+  correcao?: string,
 ): Promise<AnaliseModelo> {
   const form = new FormData();
   form.append("imagem", imagem, "prato.jpg");
   if (texto.trim()) form.append("texto", texto.trim());
+  if (correcao?.trim()) form.append("correcao", correcao.trim());
 
   const controle = new AbortController();
   const timer = setTimeout(() => controle.abort(), TIMEOUT_MS);
