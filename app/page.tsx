@@ -1,12 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ContadorUso from "@/components/ContadorUso";
 import HistoricoDia from "@/components/HistoricoDia";
 import { IconeChave } from "@/components/Icones";
 import PasscodeGate from "@/components/PasscodeGate";
 import ResultadoPrato, { type LinhaResultado } from "@/components/ResultadoPrato";
 import UploadCard from "@/components/UploadCard";
 import { CHAVE_PASSCODE, ErroAnalise, enviarParaAnalise } from "@/lib/api";
+import {
+  LIMITE_PADRAO,
+  carregarLimite,
+  carregarUso,
+  marcarEsgotado,
+  registrarUso,
+  salvarLimite,
+  salvarUso,
+  usoDoDia,
+  type EstadoUso,
+} from "@/lib/cota";
 import { agruparPorDia, carregarHistorico, novoId, salvarHistorico } from "@/lib/historico";
 import { formatarBytes, prepararImagem, type ImagemPreparada } from "@/lib/imagem";
 import { calcularFaixa, fatoresDeFaixa, recalcularItem, somarTotais } from "@/lib/nutricao";
@@ -48,12 +60,40 @@ export default function Home() {
   const [erro, setErro] = useState<string | null>(null);
   const [analise, setAnalise] = useState<AnaliseAtual | null>(null);
   const [historico, setHistorico] = useState<Refeicao[]>([]);
+  const [uso, setUso] = useState<EstadoUso | null>(null);
+  const [limite, setLimite] = useState(LIMITE_PADRAO);
 
   // localStorage só existe no navegador: lê após montar.
   useEffect(() => {
     setPasscode(localStorage.getItem(CHAVE_PASSCODE));
     setHistorico(carregarHistorico());
+    setUso(usoDoDia(carregarUso(), new Date()));
+    setLimite(carregarLimite());
     setMontado(true);
+
+    // Zera o contador se o dia da cota virar com o app aberto em segundo plano.
+    const atualizar = () => {
+      if (document.visibilityState === "visible") setUso((u) => usoDoDia(u, new Date()));
+    };
+    document.addEventListener("visibilitychange", atualizar);
+    const timer = window.setInterval(atualizar, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", atualizar);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const atualizarUso = useCallback((f: (u: EstadoUso | null, agora: Date) => EstadoUso) => {
+    setUso((u) => {
+      const novo = f(u, new Date());
+      salvarUso(novo);
+      return novo;
+    });
+  }, []);
+
+  const mudarLimite = useCallback((n: number) => {
+    salvarLimite(n);
+    setLimite(n);
   }, []);
 
   // Libera a URL da prévia ao trocar de foto.
@@ -99,6 +139,7 @@ export default function Home() {
       setErro(null);
       try {
         const dados = await enviarParaAnalise(imagem.blob, texto, passcode, correcao);
+        atualizarUso(registrarUso);
         const somaKcal = dados.itens.reduce((a, i) => a + i.kcal, 0);
         setAnalise({
           itens: dados.itens.map((base) => ({ id: novoId(), base, porcao_g: base.porcao_g })),
@@ -109,6 +150,9 @@ export default function Home() {
         });
         if (correcao) window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (e) {
+        if (e instanceof ErroAnalise && e.cotaEsgotada) atualizarUso(marcarEsgotado);
+        else if (e instanceof ErroAnalise && e.gastouCota) atualizarUso(registrarUso);
+
         if (e instanceof ErroAnalise && e.passcodeInvalido) {
           localStorage.removeItem(CHAVE_PASSCODE);
           setPasscode(null);
@@ -121,7 +165,7 @@ export default function Home() {
         setAnalisando(false);
       }
     },
-    [imagem, passcode, texto],
+    [imagem, passcode, texto, atualizarUso],
   );
 
   // Itens recalculados na hora a partir da porção atual (sem nova chamada à API).
@@ -203,6 +247,7 @@ export default function Home() {
         <PasscodeGate aviso={avisoPasscode} onSalvar={salvarPasscode} />
       ) : (
         <>
+          {uso && <ContadorUso uso={uso} limite={limite} onLimite={mudarLimite} />}
           <UploadCard
             previewUrl={previewUrl}
             texto={texto}

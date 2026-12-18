@@ -66,6 +66,7 @@ Sem `APP_PASSCODE` a rota recusa tudo: ninguém consegue gastar sua cota pela UR
 - Ao editar a porção de um item, kcal e macros são recalculados proporcionalmente, sem nova chamada.
 - Se o app errar um alimento (ex.: confundir frango com peixe), use **Algo errado? Corrigir**: ele reanalisa a mesma foto com a sua correção (gasta 1 análise da cota). Escrever o alimento no campo de texto antes de analisar também evita o erro.
 - "Câmera" abre a câmera direto; "Galeria" abre as fotos salvas.
+- O contador "X de Y análises hoje" (topo da tela) conta cada análise e correção feitas neste aparelho e zera junto com a cota do Gemini (meia-noite do Pacífico, 5h em Brasília). Fica amarelo a partir de 80% e vermelho quando a cota acaba. Toque em **limite** para colocar o número de pedidos por dia (RPD) do seu modelo, que aparece em AI Studio → Rate limits. O número oficial é sempre o do AI Studio.
 - O histórico (últimos 30 dias, com miniatura) fica no `localStorage` do aparelho. Limpar os dados do navegador apaga o histórico.
 
 ## Estrutura
